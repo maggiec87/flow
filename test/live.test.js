@@ -1,0 +1,20 @@
+const fs=require('fs'),path=require('path'),{chromium}=require('playwright');
+(async()=>{
+  const exe=['C:/Program Files/Google/Chrome/Application/chrome.exe','C:/Program Files (x86)/Google/Chrome/Application/chrome.exe'].find(p=>fs.existsSync(p));
+  const b=await chromium.launch(exe?{executablePath:exe}:{channel:'chrome'});
+  const p=await b.newPage({viewport:{width:390,height:844}});
+  const errs=[]; p.on('pageerror',e=>errs.push(String(e)));
+  await p.goto('https://flow-mind.app.workbuddy.host/?sharecode=7LLLN2QFDE',{waitUntil:'load',timeout:60000});
+  await p.waitForTimeout(1200);
+  const styled = await p.evaluate(()=>getComputedStyle(document.body).backgroundColor);
+  await p.click('#gearBtn'); await p.waitForTimeout(700);
+  await p.setInputFiles('#impInput',path.join(__dirname,'fixtures','legacy.xlsx'));
+  await p.waitForSelector('#impPanel.show',{timeout:15000});
+  const sum=await p.innerText('#impSummary');
+  await p.click('#impOk');
+  await p.waitForSelector('#impPanel:not(.show)',{timeout:15000});
+  const n=await p.evaluate(()=>DB.entries.length);
+  await p.screenshot({path:path.join(__dirname,'shot-live.png')});
+  console.log('背景色',styled,'| 预览:',sum.replace(/\n+/g,' '),'| 导入后',n,'条 | 报错',errs.length);
+  await b.close();
+})().catch(e=>{console.error(e);process.exit(1)});
